@@ -44,6 +44,7 @@ E="$HOME/tools/explainer-video"
 [ -d "$E" ] || git clone -q --depth 1 https://github.com/doorlessai/explainer-video "$E" >>"$log" 2>&1
 [ -d "$E" ] && npm --prefix "$E" install --no-fund --no-audit >>"$log" 2>&1
 [ -e "$HOME/.claude/skills/explainer-video" ] || ln -s "$E/skills/explainer-video" "$HOME/.claude/skills/explainer-video"
+pip install -q edge-tts >>"$log" 2>&1  # free neural TTS for explainer-video (needs speech.platform.bing.com allowed)
 mk() { claude plugin marketplace add "$1" >>"$log" 2>&1 || true; }
 pl() { claude plugin install "$1" >>"$log" 2>&1 || echo "plugin failed: $1" >>"$log"; }
 mk https://github.com/zarazhangrui/frontend-slides; pl frontend-slides@frontend-slides
