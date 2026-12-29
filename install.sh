@@ -39,6 +39,11 @@ if [ ! -e "$W" ]; then H=$(mktemp -d)
 fi
 PV=$(node -p "require('playwright/package.json').version" 2>/dev/null)
 pip install -q "playwright${PV:+==$PV}" pillow >>"$log" 2>&1
+# explainer-video (doorlessai): repo in ~/tools, npm deps, skill linked into ~/.claude/skills
+E="$HOME/tools/explainer-video"
+[ -d "$E" ] || git clone -q --depth 1 https://github.com/doorlessai/explainer-video "$E" >>"$log" 2>&1
+[ -d "$E" ] && npm --prefix "$E" install --no-fund --no-audit >>"$log" 2>&1
+[ -e "$HOME/.claude/skills/explainer-video" ] || ln -s "$E/skills/explainer-video" "$HOME/.claude/skills/explainer-video"
 mk() { claude plugin marketplace add "$1" >>"$log" 2>&1 || true; }
 pl() { claude plugin install "$1" >>"$log" 2>&1 || echo "plugin failed: $1" >>"$log"; }
 mk https://github.com/zarazhangrui/frontend-slides; pl frontend-slides@frontend-slides
