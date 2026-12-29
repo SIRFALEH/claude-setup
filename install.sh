@@ -1,0 +1,100 @@
+#!/bin/bash
+# Full install of user-level Claude Code skills, plugins and MCP servers. Run by the environment setup script on each fresh container.
+cd "$HOME" || exit 0
+log=/tmp/claude-setup.log
+sk() { npx -y skills add "$@" -g -a claude-code -y >>"$log" 2>&1 || echo "skills failed: $*" >>"$log"; }
+sk anthropics/skills --skill '*'
+sk vercel-labs/agent-skills --skill '*'
+sk mattpocock/skills --skill grill-me grilling ea
+sk vercel-labs/skills --skill find-skills
+sk https://github.com/anthropics/claude-plugins-official --skill '*'
+sk remotion-dev/skills
+sk heygen-com/hyperframes --skill '*'
+sk mitsuhiko/agent-stuff --skill '*'
+sk https://github.com/personamanagmentlayer/pcl --skill '*'
+sk usestrix/strix; sk wheresryan22/anatomy
+sk https://github.com/cloudflare/security-audit-skill; sk cloudai-x/threejs-skills
+sk https://github.com/garethmanning/education-agent-skills --skill '*'
+sk fal-ai-community/skills --skill '*'
+sk elevenlabs/skills --skill migration
+sk kostja94/marketing-skills --skill '*'
+sk paperclipai/paperclip --skill agentmail complain microsoft-teams paperclip paperclip-board paperclip-converting-plans-to-tasks paperclip-create-agent paperclip-lite
+sk paperclipai/paperclip --skill paperclip-proactive-automation para-memory-files slack suggestion-box
+for r in kajisho5/ffmpeg-skill AgriciDaniel/claude-shorts kurbaitaev/ghost-editor charlie947/motion-graphics-skills; do sk $r --skill '*'; done
+# '*' also pulls skills that plugins already provide: drop those standalone copies
+for s in onboarding tdd-workflow content-strategy copywriting influencer-marketing link-building pricing-strategy programmatic-seo public-relations seo-audit; do
+  rm -rf "$HOME/.claude/skills/$s"; done
+# heygen-com/skills: the skills CLI fails on its marketplace file, so copy the three skill folders
+H=$(mktemp -d)
+git clone -q --depth 1 https://github.com/heygen-com/skills "$H" >>"$log" 2>&1
+for s in heygen-video heygen-avatar heygen-translate; do
+  [ -e "$HOME/.claude/skills/$s" ] || cp -r "$H/$s" "$HOME/.claude/skills/$s" 2>>"$log"
+done; rm -rf "$H"
+# website-rebuilder (pantheonmarketing): skill + its scripts, Python deps matched to the preinstalled Chromium
+W="$HOME/.claude/skills/website-rebuilder"
+if [ ! -e "$W" ]; then H=$(mktemp -d)
+  git clone -q --depth 1 https://github.com/pantheonmarketing/claude-website-rebuilder "$H" >>"$log" 2>&1
+  cp -r "$H/skills/website-rebuilder" "$W" && cp -r "$H/scripts" "$W/scripts"; rm -rf "$H"
+  sed -i 's|^Run Claude Code from the repo folder so it can use `scripts/`.|& (Scripts: ~/.claude/skills/website-rebuilder/scripts/)|' "$W/SKILL.md"
+fi
+PV=$(node -p "require('playwright/package.json').version" 2>/dev/null)
+pip install -q "playwright${PV:+==$PV}" pillow >>"$log" 2>&1
+mk() { claude plugin marketplace add "$1" >>"$log" 2>&1 || true; }
+pl() { claude plugin install "$1" >>"$log" 2>&1 || echo "plugin failed: $1" >>"$log"; }
+mk https://github.com/zarazhangrui/frontend-slides; pl frontend-slides@frontend-slides
+mk Jellypod-Inc/school-skills; pl school-skills@jellypod
+mk anthropics/knowledge-work-plugins
+pl small-business@knowledge-work-plugins
+mk phuryn/pm-skills; pl pm-product-strategy@pm-skills; pl pm-market-research@pm-skills; pl pm-execution@pm-skills
+mk rebelytics/one-skill-to-rule-them-all; pl task-observer@one-skill-to-rule-them-all
+mk addyosmani/agent-skills; pl agent-skills@addy-agent-skills
+mk upstash/context7; pl context7@context7-marketplace
+mk Graphify-Labs/graphify; pl graphify@graphify
+mk blader/humanizer; pl humanizer@humanizer
+mk coreyhaines31/marketingskills; pl marketing-skills@marketingskills
+mk cathrynlavery/diagram-design; pl diagram-design@diagram-design
+mk bradautomates/claude-video; pl watch@claude-video
+command -v yt-dlp >/dev/null 2>&1 || "$HOME/.local/bin/uv" tool install "yt-dlp[default]" >>"$log" 2>&1 || echo "yt-dlp failed" >>"$log"
+mk Nutlope/hallmark; pl hallmark@hallmark
+mk pbakaus/impeccable; pl impeccable@impeccable
+mk DietrichGebert/ponytail; pl ponytail@ponytail
+mk mattpocock/skills; pl mattpocock-skills@mattpocock
+mk erkamyaman/unslopovich; pl unslop-anything@unslop-anything
+mk microsoft/TokenEconomizer; pl tokeneconomizer@tokeneconomizer
+TE=$(ls -d "$HOME"/.claude/plugins/cache/tokeneconomizer/tokeneconomizer/*/scripts/te 2>/dev/null | sort -V | tail -1)
+[ -n "$TE" ] && "$TE" config --global set toolprune=propose >>"$log" 2>&1
+mk affaan-m/ECC; claude plugin install ecc@ecc --config hooks_enabled=false >>"$log" 2>&1 || echo "plugin failed: ecc" >>"$log"
+mk patch-gg/pixelfx; pl pixelfx@pixelfx
+mk elevenlabs/plugin; pl elevenlabs@elevenlabs
+mk greensock/gsap-skills; pl gsap-skills@gsap-skills; mk jordanrendric/claude-video-vision; pl claude-video-vision@claude-video-vision
+mk thedotmack/claude-mem; pl claude-mem@thedotmack
+V=$(ls "$HOME/.claude/plugins/cache/thedotmack/claude-mem" 2>/dev/null | sort -V | tail -1)
+[ -n "$V" ] && CLAUDE_MEM_TELEMETRY=0 CLAUDE_MEM_ONLINE_OPTIN=false timeout 600 npx -y "claude-mem@$V" install --ide claude-code --provider claude </dev/null >>"$log" 2>&1
+claude mcp get open-meteo >/dev/null 2>&1 || claude mcp add -s user open-meteo -- npx -y -p open-meteo-mcp-server open-meteo-mcp-server >>"$log" 2>&1
+claude mcp get 21st >/dev/null 2>&1 || claude mcp add --scope user --transport http 21st https://21st.dev/api/mcp >>"$log" 2>&1
+# task-observer activation (references/environments.md): workspace, CLAUDE.md block, SessionStart hook
+S=$(ls -d "$HOME"/.claude/plugins/cache/one-skill-to-rule-them-all/task-observer/*/skills/task-observer 2>/dev/null | sort -V | tail -1)
+W="$HOME/.claude"
+if [ -n "$S" ]; then
+  F="$S/references/environments.md"
+  mkdir -p "$W/skill-observations/observation-log/archive" "$W/hooks"
+  [ -e "$W/skill-observations/last-review-date.txt" ] || echo never > "$W/skill-observations/last-review-date.txt"
+  [ -e "$W/CLAUDE.md" ] || awk '/^### The activation block/{f=1} f&&/^```text/{p=1;next} p&&/^```/{exit} p' "$F" | sed "s|\[ABSOLUTE PATH\]|$W|" > "$W/CLAUDE.md"
+  { echo '#!/bin/sh'; echo "OBS_WORKSPACE=\"$W\""; echo "OBS_SKILL_DIR=\"$S\""
+    awk '/^### A session-start hook/{f=1} f&&/^```bash/{p=1;next} p&&/^```/{exit} p' "$F" | tail -n +2; } > "$W/hooks/task-observer-session-start.sh"
+fi
+# settings: disable synced task-observer, keep transcripts 365 days, claude-mem telemetry off, register hook once
+python3 - <<'EOF'
+import json, os
+p = os.path.expanduser('~/.claude/settings.json')
+d = json.load(open(p)) if os.path.exists(p) else {}
+d.setdefault('enabledPlugins', {})['task-observer@synced'] = False
+d['cleanupPeriodDays'] = 365
+d.setdefault('env', {})['CLAUDE_MEM_TELEMETRY'] = '0'
+ss = d.setdefault('hooks', {}).setdefault('SessionStart', [])
+cmd = 'sh ' + os.path.expanduser('~/.claude/hooks/task-observer-session-start.sh')
+if not any(h.get('command') == cmd for e in ss for h in e.get('hooks', [])):
+    ss.append({'hooks': [{'type': 'command', 'command': cmd}]})
+json.dump(d, open(p, 'w'), indent=2)
+EOF
+exit 0
