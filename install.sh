@@ -45,6 +45,11 @@ E="$HOME/tools/explainer-video"
 [ -d "$E" ] && npm --prefix "$E" install --no-fund --no-audit >>"$log" 2>&1
 [ -e "$HOME/.claude/skills/explainer-video" ] || ln -s "$E/skills/explainer-video" "$HOME/.claude/skills/explainer-video"
 pip install -q edge-tts >>"$log" 2>&1  # free neural TTS for explainer-video (needs speech.platform.bing.com allowed)
+pip install -q scipy >>"$log" 2>&1  # explainer-video's mix_master.py (music + effects)
+# explainer-video tts_align: Arabic preset (Fahed) and route edge-tts through the session proxy
+T="$E/core/audio/tts_align.py"
+[ -f "$T" ] && { grep -q '"ar": "ar-KW-FahedNeural"' "$T" || sed -i 's|^    "en": "en-US-ChristopherNeural",|    "ar": "ar-KW-FahedNeural",\n    "en": "en-US-ChristopherNeural",|' "$T"; }
+[ -f "$T" ] && { grep -q 'proxy=os.environ.get("HTTPS_PROXY")' "$T" || sed -i 's|boundary="WordBoundary")|boundary="WordBoundary", proxy=os.environ.get("HTTPS_PROXY"))|' "$T"; }
 # Skills kept in this repo (skills/<name>/SKILL.md): copy them, since the clone is deleted after setup
 cp -r "$(dirname "$0")"/skills/* "$HOME/.claude/skills/" 2>>"$log"
 mk() { claude plugin marketplace add "$1" >>"$log" 2>&1 || true; }
