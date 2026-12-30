@@ -52,6 +52,17 @@ T="$E/core/audio/tts_align.py"
 [ -f "$T" ] && { grep -q 'proxy=os.environ.get("HTTPS_PROXY")' "$T" || sed -i 's|boundary="WordBoundary")|boundary="WordBoundary", proxy=os.environ.get("HTTPS_PROXY"))|' "$T"; }
 # Skills kept in this repo (skills/<name>/SKILL.md): copy them, since the clone is deleted after setup
 cp -r "$(dirname "$0")"/skills/* "$HOME/.claude/skills/" 2>>"$log"
+# MoneyPrinterTurbo app (used by the moneyprinterturbo-video skill): ~1.3 GB of Python deps via uv
+M="$HOME/MoneyPrinterTurbo"
+[ -d "$M" ] || git clone -q --depth 1 https://github.com/harry0703/MoneyPrinterTurbo "$M" >>"$log" 2>&1
+if [ -d "$M" ]; then
+  [ -f "$M/config.toml" ] || cp "$M/config.example.toml" "$M/config.toml"
+  (cd "$M" && UV_LOCK_TIMEOUT=600 uv sync --frozen >>"$log" 2>&1) || echo "MoneyPrinterTurbo uv sync failed" >>"$log"
+  F="$M/resource/fonts"; G=https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal
+  [ -f "$F/Tajawal-Bold.ttf" ] || { curl -fsSL -o "$F/Tajawal-Bold.ttf" "$G/Tajawal-Bold.ttf"; curl -fsSL -o "$F/Tajawal-OFL.txt" "$G/OFL.txt"; } >>"$log" 2>&1
+  A="$M/app/providers/tts/azure.py"  # route edge-tts through the session proxy
+  grep -q '"proxy": os.environ.get("HTTPS_PROXY")' "$A" || sed -i 's|    communicate_kwargs = {"rate": rate_str}|    communicate_kwargs = {"rate": rate_str, "proxy": os.environ.get("HTTPS_PROXY")}|' "$A"
+fi
 mk() { claude plugin marketplace add "$1" >>"$log" 2>&1 || true; }
 pl() { claude plugin install "$1" >>"$log" 2>&1 || echo "plugin failed: $1" >>"$log"; }
 mk https://github.com/zarazhangrui/frontend-slides; pl frontend-slides@frontend-slides
