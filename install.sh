@@ -52,6 +52,9 @@ T="$E/core/audio/tts_align.py"
 [ -f "$T" ] && { grep -q 'proxy=os.environ.get("HTTPS_PROXY")' "$T" || sed -i 's|boundary="WordBoundary")|boundary="WordBoundary", proxy=os.environ.get("HTTPS_PROXY"))|' "$T"; }
 # Skills kept in this repo (skills/<name>/SKILL.md): copy them, since the clone is deleted after setup
 cp -r "$(dirname "$0")"/skills/* "$HOME/.claude/skills/" 2>>"$log"
+# Agent Reach (Panniantong): official GitHub release via uv (never the unrelated PyPI package); setup links its skill
+uv tool install https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip >>"$log" 2>&1 || echo "agent-reach install failed" >>"$log"
+"$HOME/.local/bin/agent-reach" setup >>"$log" 2>&1 || echo "agent-reach setup failed" >>"$log"
 # MoneyPrinterTurbo app (used by the moneyprinterturbo-video skill): ~1.3 GB of Python deps via uv
 M="$HOME/MoneyPrinterTurbo"
 [ -d "$M" ] || git clone -q --depth 1 https://github.com/harry0703/MoneyPrinterTurbo "$M" >>"$log" 2>&1
