@@ -1,5 +1,13 @@
 #!/bin/bash
 # Full install of user-level Claude Code skills, plugins and MCP servers. Run by the environment setup script on each fresh container.
+# Network hosts this setup relies on. They are NOT set by this script: they live in the
+# Default environment's "allowed hosts" (claude.ai environment settings). Re-add them there if lost.
+#   explainer-video / MoneyPrinterTurbo voice: speech.platform.bing.com
+#   Agent Reach: www.youtube.com api.bilibili.com www.v2ex.com mcp.exa.ai r.jina.ai cloakbrowser.dev
+#   Antigravity docs: antigravity.google   Skill sources: nuqtaacademy.com
+#   MCP / tools: api.open-meteo.com geocoding-api.open-meteo.com archive-api.open-meteo.com mcp.context7.com 21st.dev
+#     www.canva.com media.canva.com api.us.elevenlabs.io kling.ai v15-kling.klingai.com s15-kling.klingai.com
+#   Instagram: www.instagram.com i.instagram.com scontent-iad3-1.cdninstagram.com scontent-iad3-2.cdninstagram.com scontent-iad6-1.cdninstagram.com
 cd "$HOME" || exit 0
 log=/tmp/claude-setup.log
 sk() { npx -y skills add "$@" -g -a claude-code -y >>"$log" 2>&1 || echo "skills failed: $*" >>"$log"; }
