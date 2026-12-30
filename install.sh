@@ -120,6 +120,15 @@ if [ -n "$S" ]; then
     awk '/^### A session-start hook/{f=1} f&&/^```bash/{p=1;next} p&&/^```/{exit} p' "$F" | tail -n +2; } > "$W/hooks/task-observer-session-start.sh"
 fi
 # settings: disable synced task-observer, keep transcripts 365 days, claude-mem telemetry off, register hook once
+# REA analysis engines: Ghidra 12.2 (needs JDK 25), JADX headless MCP 0.8.0, Kuna 1.1000 (official GitHub releases)
+RE="$HOME/tools/re"; mkdir -p "$RE" "$HOME/.local/bin"
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-25-jdk-headless >>"$log" 2>&1 || echo "jdk25 failed" >>"$log"
+GH=https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
+[ -d "$RE/ghidra_12.2_PUBLIC" ] || { curl -fsSL -o "$RE/g.zip" "$GH" && unzip -q "$RE/g.zip" -d "$RE"; rm -f "$RE/g.zip"; } >>"$log" 2>&1
+J=jadx-headless-mcp-0.8.0-all.jar
+[ -f "$RE/$J" ] || curl -fsSL -o "$RE/$J" "https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.8.0/$J" >>"$log" 2>&1
+K=kuna-v1.1000-linux-x86_64-musl
+[ -x "$HOME/.local/bin/kuna" ] || { curl -fsSL "https://github.com/Noelo-Lab/kuna/releases/download/v1.1000/$K.tar.gz" | tar -xz -C "$RE" "$K/kuna" && install -m 755 "$RE/$K/kuna" "$HOME/.local/bin/kuna"; rm -rf "$RE/$K"; } >>"$log" 2>&1
 python3 - <<'EOF'
 import json, os
 p = os.path.expanduser('~/.claude/settings.json')
@@ -127,6 +136,7 @@ d = json.load(open(p)) if os.path.exists(p) else {}
 d.setdefault('enabledPlugins', {})['task-observer@synced'] = False
 d['cleanupPeriodDays'] = 365
 d.setdefault('env', {})['CLAUDE_MEM_TELEMETRY'] = '0'
+d['env'].update({'JAVA_HOME': '/usr/lib/jvm/java-25-openjdk-amd64', 'GHIDRA_INSTALL_DIR': os.path.expanduser('~/tools/re/ghidra_12.2_PUBLIC'), 'REA_JADX_MCP_JAR': os.path.expanduser('~/tools/re/jadx-headless-mcp-0.8.0-all.jar'), 'REA_KUNA_COMMAND': os.path.expanduser('~/.local/bin/kuna')})  # REA engines
 ss = d.setdefault('hooks', {}).setdefault('SessionStart', [])
 cmd = 'sh ' + os.path.expanduser('~/.claude/hooks/task-observer-session-start.sh')
 if not any(h.get('command') == cmd for e in ss for h in e.get('hooks', [])):
