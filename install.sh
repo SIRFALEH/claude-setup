@@ -102,6 +102,7 @@ mk affaan-m/ECC; claude plugin install ecc@ecc --config hooks_enabled=false >>"$
 mk patch-gg/pixelfx; pl pixelfx@pixelfx
 mk elevenlabs/plugin; pl elevenlabs@elevenlabs
 mk greensock/gsap-skills; pl gsap-skills@gsap-skills; mk jordanrendric/claude-video-vision; pl claude-video-vision@claude-video-vision
+mk morluto/rea; pl rea@rea  # REA reverse-engineering plugin (npm rea-agents)
 mk thedotmack/claude-mem; pl claude-mem@thedotmack
 V=$(ls "$HOME/.claude/plugins/cache/thedotmack/claude-mem" 2>/dev/null | sort -V | tail -1)
 [ -n "$V" ] && CLAUDE_MEM_TELEMETRY=0 CLAUDE_MEM_ONLINE_OPTIN=false timeout 600 npx -y "claude-mem@$V" install --ide claude-code --provider claude </dev/null >>"$log" 2>&1
